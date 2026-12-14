@@ -8,6 +8,9 @@ import android.view.WindowManager;
 import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
+import androidx.annotation.NonNull;
+import androidx.wear.ambient.AmbientLifecycleObserver;
+import androidx.wear.ambient.AmbientLifecycleObserverKt;
 
 import androidx.activity.ComponentActivity;
 import androidx.activity.OnBackPressedCallback;
@@ -41,6 +44,10 @@ public class SessionDetailActivity extends ComponentActivity {
 
         //Mantener pantalla encendida durante la sesion
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+
+        // Registramos el modo ambiente para que Wear OS mantenga la Activity visible al bajar la muñeca
+        AmbientLifecycleObserver ambientObserver = AmbientLifecycleObserverKt.AmbientLifecycleObserver(this, ambientCallback);
+        getLifecycle().addObserver(ambientObserver);
 
         sessionId = getIntent().getStringExtra("SESSION_ID");
         if (sessionId == null) {
@@ -117,4 +124,24 @@ public class SessionDetailActivity extends ComponentActivity {
         }
         return super.dispatchGenericMotionEvent(event);
     }
+
+    private final AmbientLifecycleObserver.AmbientLifecycleCallback ambientCallback =
+            new AmbientLifecycleObserver.AmbientLifecycleCallback() {
+                @Override
+                public void onEnterAmbient(@NonNull AmbientLifecycleObserver.AmbientDetails ambientDetails) {
+                    // El reloj entra en modo bajo consumo (muñeca abajo), pero la app NO se cierra
+                    Log.d("SWIMMAPP", "Entrando en modo ambiente");
+                }
+
+                @Override
+                public void onExitAmbient() {
+                    // Vuelves a girar la muñeca para mirar: la pantalla recupera el brillo normal
+                    Log.d("SWIMMAPP", "Saliendo de modo ambiente");
+                }
+
+                @Override
+                public void onUpdateAmbient() {
+                    // Se llama periódicamente en modo ambiente si necesitaras refrescar datos
+                }
+            };
 }
